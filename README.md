@@ -4,6 +4,64 @@ A small, progressive set of Python examples that build up a conversational RAG (
 
 The examples use an in-memory vector store populated with three sample phone product descriptions, so the focus is on the RAG and conversation flow rather than data ingestion.
 
+## Architecture
+
+The complete implementation in `04_conversational_chatbot.py` builds an in-memory vector index once at startup, then serves each turn through a history-aware RAG pipeline.
+
+```mermaid
+flowchart TD
+    subgraph Startup["Startup: document indexing"]
+        A["Sample phone documents<br/>(Nova X2 Pro, PixelMax S5, ElitePhone Z9)"] --> B["OpenAIEmbeddings<br/>text-embedding-3-small"]
+        B --> C["InMemoryVectorStore"]
+        C --> D["Retriever<br/>k = 3"]
+    end
+
+    subgraph Turn["Each conversation turn"]
+        E["Read user input"] --> F{"Command?"}
+        F -->|"exit"| G["Print goodbye and stop"]
+        F -->|"clear"| H["Clear history"] --> E
+        F -->|"empty"| E
+        F -->|"question"| I{"History non-empty?"}
+        I -->|"Yes"| J["Rewrite chain<br/>history + question to standalone query"]
+        I -->|"No"| K["Use original question"]
+        J --> L["Retrieve top-k documents"]
+        K --> L
+        L --> M["Join documents into context"]
+        M --> N["Answer chain<br/>system prompt + context + history + question"]
+        N --> O["Print answer"]
+        O --> P["Append HumanMessage + AIMessage"]
+        P --> Q["Keep last 10 messages"]
+        Q --> E
+    end
+
+    D -.-> L
+```
+
+## How a turn works
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant CLI as Chatbot CLI
+    participant Rewrite as Rewrite Chain
+    participant Store as InMemoryVectorStore
+    participant Answer as Answer Chain
+
+    User->>CLI: Question
+    alt Conversation history exists
+        CLI->>Rewrite: history + question
+        Rewrite-->>CLI: Standalone search query
+    else First turn
+        CLI->>CLI: Use original question
+    end
+    CLI->>Store: Similarity search (k = 3)
+    Store-->>CLI: Top-3 documents
+    CLI->>Answer: system prompt + context + history + question
+    Answer-->>CLI: Grounded answer
+    CLI-->>User: Print answer
+    CLI->>CLI: Append messages and trim to last 10
+```
+
 ## What's included
 
 | File | What it demonstrates |
