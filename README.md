@@ -8,58 +8,61 @@ The examples use an in-memory vector store populated with three sample phone pro
 
 The complete implementation in `04_conversational_chatbot.py` builds an in-memory vector index once at startup, then serves each turn through a history-aware RAG pipeline.
 
+### 1. Document indexing (startup, once)
+
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"htmlLabels": true, "padding": 18, "wrappingWidth": 300, "useMaxWidth": true}}}%%
 flowchart TD
-    subgraph Startup["Startup: document indexing"]
-        A["Sample phone documents<br/>(Nova X2 Pro, PixelMax S5, ElitePhone Z9)"] --> B["OpenAIEmbeddings<br/>text-embedding-3-small"]
-        B --> C["InMemoryVectorStore"]
-        C --> D["Retriever<br/>k = 3"]
-    end
+    A["Sample phone documents<br/>(3 products)"] --> B["OpenAI Embeddings<br/>text-embedding-3-small"]
+    B --> C["In-Memory Vector Store"]
+    C --> D["Retriever<br/>top k = 3"]
+```
 
-    subgraph Turn["Each conversation turn"]
-        E["Read user input"] --> F{"Command?"}
-        F -->|"exit"| G["Print goodbye and stop"]
-        F -->|"clear"| H["Clear history"] --> E
-        F -->|"empty"| E
-        F -->|"question"| I{"History non-empty?"}
-        I -->|"Yes"| J["Rewrite chain<br/>history + question to standalone query"]
-        I -->|"No"| K["Use original question"]
-        J --> L["Retrieve top-k documents"]
-        K --> L
-        L --> M["Join documents into context"]
-        M --> N["Answer chain<br/>system prompt + context + history + question"]
-        N --> O["Print answer"]
-        O --> P["Append HumanMessage + AIMessage"]
-        P --> Q["Keep last 10 messages"]
-        Q --> E
-    end
+### 2. Conversation turn (loop)
 
-    D -.-> L
+```mermaid
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"htmlLabels": true, "padding": 18, "wrappingWidth": 300, "nodeSpacing": 40, "rankSpacing": 55, "useMaxWidth": true}}}%%
+flowchart TD
+    E["Read user input"] --> F{"Command?"}
+    F -->|"exit"| G["Print goodbye<br/>and stop"]
+    F -->|"clear"| H["Clear history"] --> E
+    F -->|"empty"| E
+    F -->|"question"| I{"History<br/>non-empty?"}
+    I -->|"yes"| J["Rewrite Chain<br/>standalone query"]
+    I -->|"no"| K["Original question"]
+    J --> L["Retriever<br/>top 3 documents"]
+    K --> L
+    L --> M["Build context<br/>from documents"]
+    M --> N["Answer Chain<br/>grounded answer"]
+    N --> O["Print answer"]
+    O --> P["Append messages<br/>keep last 10"]
+    P --> E
 ```
 
 ## How a turn works
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "16px"}, "sequence": {"useMaxWidth": true, "wrap": true}}}%%
 sequenceDiagram
     actor User
-    participant CLI as Chatbot CLI
+    participant CLI as CLI
     participant Rewrite as Rewrite Chain
-    participant Store as InMemoryVectorStore
+    participant Store as Vector Store
     participant Answer as Answer Chain
 
     User->>CLI: Question
-    alt Conversation history exists
+    alt History exists
         CLI->>Rewrite: history + question
-        Rewrite-->>CLI: Standalone search query
+        Rewrite-->>CLI: standalone query
     else First turn
-        CLI->>CLI: Use original question
+        CLI->>CLI: use original question
     end
-    CLI->>Store: Similarity search (k = 3)
-    Store-->>CLI: Top-3 documents
-    CLI->>Answer: system prompt + context + history + question
-    Answer-->>CLI: Grounded answer
+    CLI->>Store: similarity search (k = 3)
+    Store-->>CLI: top 3 documents
+    CLI->>Answer: context + history + question
+    Answer-->>CLI: answer
     CLI-->>User: Print answer
-    CLI->>CLI: Append messages and trim to last 10
+    CLI->>CLI: append messages, keep last 10
 ```
 
 ## What's included
