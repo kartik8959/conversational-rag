@@ -8,10 +8,10 @@ The examples use an in-memory vector store populated with three sample phone pro
 
 | File | What it demonstrates |
 | --- | --- |
-| `program1.py` | Basic RAG: embed texts, retrieve relevant documents, and answer a question with context. |
-| `program2.py` | Standalone question rewriting: turn follow-up questions into self-contained questions using chat history. |
-| `program3.py` | History-aware retriever: rewrite the query with conversation history before retrieving documents. |
-| `program4.py` | Complete conversational RAG chatbot with a dynamic console loop, `clear`/`exit` commands, and a 10-message history window. |
+| `01_basic_rag.py` | Basic RAG: embed texts, retrieve relevant documents, and answer a question with context. |
+| `02_question_rewriting.py` | Standalone question rewriting: turn follow-up questions into self-contained questions using chat history. |
+| `03_history_aware_retriever.py` | History-aware retriever: rewrite the query with conversation history before retrieving documents. |
+| `04_conversational_chatbot.py` | Complete conversational RAG chatbot with a dynamic console loop, `clear`/`exit` commands, and a 10-message history window. |
 
 ## Requirements
 
@@ -50,13 +50,13 @@ The examples use an in-memory vector store populated with three sample phone pro
 Run any example from the project root:
 
 ```bash
-uv run python program1.py
-uv run python program2.py
-uv run python program3.py
-uv run python program4.py
+uv run python 01_basic_rag.py
+uv run python 02_question_rewriting.py
+uv run python 03_history_aware_retriever.py
+uv run python 04_conversational_chatbot.py
 ```
 
-In `program4.py`:
+In `04_conversational_chatbot.py`:
 
 - Type `exit` to stop the chatbot.
 - Type `clear` to reset the conversation history.
@@ -67,7 +67,7 @@ In `program4.py`:
 - Answer model: `gpt-4.1-mini`
 - Embedding model: `text-embedding-3-small`
 - Vector store: `InMemoryVectorStore` (rebuilt each time a program runs)
-- Conversation history window: 10 messages (in `program4.py`)
+- Conversation history window: 10 messages (in `04_conversational_chatbot.py`)
 
 ## Security notes
 
